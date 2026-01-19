@@ -2,6 +2,10 @@
 .env
 .env.local
 
+# GCP Credentials (NEVER commit these!)
+gcp_credential/
+*.json
+
 # Python cache and compiled files
 __pycache__/
 *.py[cod]
