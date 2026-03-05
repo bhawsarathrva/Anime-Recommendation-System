@@ -1,0 +1,12 @@
+.anime/
+artifacts/raw/
+artifacts/processed/
+artifacts/model/
+artifacts/weights/
+artifacts/model_checkpoint/
+artifacts/chroma_db/
+MLOPS_PROJECT_2.egg-info/
+.env
+__pycache__/
+*.pyc
+*.pyo

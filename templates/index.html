@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="AI-powered Anime Recommender System with RAG chatbot – discover your next anime obsession.">
+  <title>AniVerse — AI Anime Recommender</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;900&family=Noto+Sans+JP:wght@400;700&display=swap"
+    rel="stylesheet">
+
+  <!-- Marked.js for markdown rendering in chatbot -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+  <!-- ─── Animated particle canvas ─────────────────────────────────────── -->
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- ─── Page wrapper ─────────────────────────────────────────────────── -->
+  <div class="page-wrapper">
+
+    <!-- HERO HEADER -->
+    <header class="hero-header">
+      <div class="logo-group">
+        <span class="logo-icon">⛩</span>
+        <span class="logo-text">AniVerse</span>
+        <span class="logo-badge">AI Powered</span>
+      </div>
+      <nav class="hero-nav">
+        <a href="#recommender" class="nav-link">Recommender</a>
+        <a href="#chatbot" class="nav-link">AniBot</a>
+        <a href="#about" class="nav-link">About</a>
+      </nav>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section class="hero-section">
+      <div class="hero-content">
+        <h1 class="hero-title">
+          Discover Your Next<br>
+          <span class="gradient-text">Anime Obsession</span>
+        </h1>
+        <p class="hero-subtitle">
+          Powered by a hybrid AI recommendation engine + RAG-based chatbot.<br>
+          Get personalised picks and ask anything about the anime world.
+        </p>
+        <div class="hero-cta">
+          <a href="#recommender" class="btn-primary">Get Recommendations</a>
+          <a href="#chatbot" class="btn-secondary">Chat with AniBot</a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="floating-card card-1">🗡️ Action</div>
+        <div class="floating-card card-2">💕 Romance</div>
+        <div class="floating-card card-3">🌀 Isekai</div>
+        <div class="floating-card card-4">🤖 Sci-Fi</div>
+        <div class="floating-card card-5">👹 Demons</div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         RECOMMENDER SECTION
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section id="recommender" class="section recommender-section">
+      <div class="section-header">
+        <h2 class="section-title">🎯 Personalised Recommendations</h2>
+        <p class="section-desc">Enter your User ID to get anime picks tailored to your taste profile.</p>
+      </div>
+
+      <div class="recommender-card glass-card">
+        <form id="rec-form" action="/" method="POST" class="rec-form">
+          <div class="input-group">
+            <label for="userID" class="input-label">User ID</label>
+            <div class="input-row">
+              <input type="number" id="userID" name="userID" placeholder="e.g. 1337" required min="1"
+                class="styled-input">
+              <button type="submit" class="btn-submit" id="submit-btn">
+                <span class="btn-text">Get Picks</span>
+                <span class="btn-arrow">→</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        {% if error %}
+        <div class="alert-box error-box">
+          <span class="alert-icon">⚠️</span> {{ error }}
+        </div>
+        {% endif %}
+
+        {% if recommendations %}
+        <div class="results-section">
+          <h3 class="results-title">✨ Your Top 10 Anime Picks</h3>
+          <div class="anime-grid" id="anime-grid">
+            {% for anime in recommendations %}
+            <div class="anime-card" style="--delay: {{ loop.index0 * 0.07 }}s">
+              <div class="anime-rank">#{{ loop.index }}</div>
+              <div class="anime-info">
+                <p class="anime-name">{{ anime }}</p>
+                <button class="ask-bot-btn" onclick="askBot('Tell me about {{ anime }}')"
+                  title="Ask AniBot about this anime">
+                  🤖 Ask AniBot
+                </button>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         CHATBOT SECTION
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section id="chatbot" class="section chatbot-section">
+      <div class="section-header">
+        <h2 class="section-title">🤖 AniBot — RAG-Powered Anime Guide</h2>
+        <p class="section-desc">Ask me anything about anime — genres, synopses, recommendations, characters, and more.
+        </p>
+      </div>
+
+      <div class="chatbot-container glass-card">
+        <!-- Status bar -->
+        <div class="chat-statusbar" id="chat-statusbar">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Initialising knowledgebase…</span>
+        </div>
+
+        <!-- Chat messages area -->
+        <div class="chat-messages" id="chat-messages">
+          <!-- Welcome message -->
+          <div class="msg bot-msg">
+            <div class="msg-avatar">⛩</div>
+            <div class="msg-bubble">
+              <p>Hey! I'm <strong>AniBot</strong> 👋</p>
+              <p>I have a RAG-powered knowledgebase of anime synopses. Try asking:</p>
+              <div class="suggested-prompts">
+                <button class="prompt-chip" onclick="sendSuggestion(this)">🗡️ Recommend action anime</button>
+                <button class="prompt-chip" onclick="sendSuggestion(this)">💕 Best romance anime</button>
+                <button class="prompt-chip" onclick="sendSuggestion(this)">🌀 Tell me about isekai genre</button>
+                <button class="prompt-chip" onclick="sendSuggestion(this)">👹 Anime like Demon Slayer</button>
+                <button class="prompt-chip" onclick="sendSuggestion(this)">🤖 Top sci-fi anime</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input area -->
+        <div class="chat-input-area">
+          <textarea id="chat-input" class="chat-textarea" placeholder="Ask anything about anime…" rows="1"
+            maxlength="500"></textarea>
+          <button id="send-btn" class="send-btn" onclick="sendMessage()" title="Send message">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" />
+              <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="chat-footer">
+          Powered by ChromaDB + sentence-transformers RAG pipeline
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         ABOUT SECTION
+    ════════════════════════════════════════════════════════════════════════ -->
+    <section id="about" class="section about-section">
+      <div class="section-header">
+        <h2 class="section-title">⚙️ How It Works</h2>
+      </div>
+      <div class="tech-grid">
+        <div class="tech-card glass-card">
+          <div class="tech-icon">🧠</div>
+          <h3>Collaborative Filtering</h3>
+          <p>Neural embedding model trained on millions of user–anime rating pairs to learn latent taste profiles.</p>
+        </div>
+        <div class="tech-card glass-card">
+          <div class="tech-icon">📚</div>
+          <h3>Content-Based Filtering</h3>
+          <p>Anime weight vectors capture genre & style similarity so recommendations stay cohesive.</p>
+        </div>
+        <div class="tech-card glass-card">
+          <div class="tech-icon">🔍</div>
+          <h3>RAG Chatbot — Gemini</h3>
+          <p>LangChain LCEL pipeline: anime synopses embedded via Google API, stored in ChromaDB, and answered by
+            <strong>Gemini 1.5 Flash</strong> with context-aware prompts.</p>
+        </div>
+        <div class="tech-card glass-card">
+          <div class="tech-icon">⚡</div>
+          <h3>Hybrid Scoring</h3>
+          <p>User signals + content signals are blended with configurable weights for the best final ranking.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>© 2026 AniVerse · Flask · TensorFlow · LangChain · Gemini 1.5 Flash · ChromaDB ❤️</p>
+    </footer>
+
+  </div><!-- /page-wrapper -->
+
+  <!-- ─────────────────────────────────────────────────────────────────────
+       Floating chatbot bubble (mobile / collapsed view)
+  ───────────────────────────────────────────────────────────────────────── -->
+  <button class="fab-chat" id="fab-chat" onclick="scrollToChat()" title="Open AniBot">
+    💬
+    <span class="fab-label">AniBot</span>
+  </button>
+
+  <!-- ─────────────────────────────────────────────────────────────────────
+       JavaScript
+  ───────────────────────────────────────────────────────────────────────── -->
+  <script>
+    // ──────────────────────────────────────────────────────────────────
+    // Particle canvas background
+    // ──────────────────────────────────────────────────────────────────
+    (function initParticles() {
+      const canvas = document.getElementById("particle-canvas");
+      const ctx = canvas.getContext("2d");
+      let W, H, particles = [];
+
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      const COLORS = ["#a78bfa", "#818cf8", "#38bdf8", "#fb7185", "#fbbf24"];
+
+      class Particle {
+        constructor() { this.reset(); }
+        reset() {
+          this.x = Math.random() * W;
+          this.y = Math.random() * H;
+          this.r = Math.random() * 2 + 0.5;
+          this.vx = (Math.random() - 0.5) * 0.4;
+          this.vy = (Math.random() - 0.5) * 0.4;
+          this.alpha = Math.random() * 0.5 + 0.1;
+          this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        }
+        update() {
+          this.x += this.vx; this.y += this.vy;
+          if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+        }
+        draw() {
+          ctx.save();
+          ctx.globalAlpha = this.alpha;
+          ctx.fillStyle = this.color;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      for (let i = 0; i < 120; i++) particles.push(new Particle());
+
+      function animate() {
+        ctx.clearRect(0, 0, W, H);
+        particles.forEach(p => { p.update(); p.draw(); });
+        requestAnimationFrame(animate);
+      }
+      animate();
+    })();
+
+    // ──────────────────────────────────────────────────────────────────
+    // Chatbot logic
+    // ──────────────────────────────────────────────────────────────────
+    const chatMessages = document.getElementById("chat-messages");
+    const chatInput = document.getElementById("chat-input");
+    const sendBtn = document.getElementById("send-btn");
+    const statusDot = document.getElementById("status-dot");
+    const statusText = document.getElementById("status-text");
+
+    // ── Status bar ─────────────────────────────────────────────────────────
+    function updateStatus(data) {
+      if (!data) return;
+      const isReady = data.doc_count > 0 || data.ready;
+      const backend = data.backend || "unknown";
+      const isGemini = backend === "gemini";
+      const keyOk = data.gemini_key === "set";
+
+      if (isGemini) {
+        statusDot.className = "status-dot online gemini-dot";
+        statusText.innerHTML =
+          `<span class="backend-badge gemini-badge">✨ Gemini ${data.gemini_model || ''}</span> `
+          + `${data.doc_count?.toLocaleString() ?? 0} anime indexed via LangChain RAG`;
+      } else if (backend === "tfidf" && data.doc_count > 0) {
+        statusDot.className = "status-dot online";
+        statusText.innerHTML =
+          `<span class="backend-badge tfidf-badge">🔢 TF-IDF</span> `
+          + `${data.doc_count?.toLocaleString() ?? 0} anime indexed · `
+          + `<em>Add GOOGLE_API_KEY for Gemini mode</em>`;
+      } else if (!keyOk) {
+        statusDot.className = "status-dot building";
+        statusText.innerHTML =
+          `<span class="backend-badge warn-badge">⚠️ No API key</span> `
+          + `Set <code>GOOGLE_API_KEY</code> in <code>.env</code> to enable Gemini`;
+      } else {
+        statusDot.className = "status-dot building";
+        statusText.textContent = "Building knowledgebase… first query may be slow.";
+        setTimeout(() => fetch("/chat/status").then(r => r.json()).then(updateStatus), 6000);
+      }
+    }
+
+    // Poll status on load
+    fetch("/chat/status")
+      .then(r => r.json())
+      .then(updateStatus)
+      .catch(() => {
+        statusDot.className = "status-dot offline";
+        statusText.textContent = "AniBot offline — start the Flask server.";
+      });
+
+    // Auto-resize textarea
+    chatInput.addEventListener("input", function () {
+      this.style.height = "auto";
+      this.style.height = Math.min(this.scrollHeight, 140) + "px";
+    });
+
+    // Enter to send (Shift+Enter = newline)
+    chatInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    function sendSuggestion(btn) {
+      chatInput.value = btn.textContent.replace(/^[^\s]+\s/, ""); // strip emoji
+      sendMessage();
+    }
+
+    function askBot(text) {
+      chatInput.value = text;
+      document.getElementById("chatbot").scrollIntoView({ behavior: "smooth" });
+      setTimeout(() => sendMessage(), 400);
+    }
+
+    function scrollToChat() {
+      document.getElementById("chatbot").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function sendMessage() {
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      appendMsg("user", text);
+      chatInput.value = "";
+      chatInput.style.height = "auto";
+      sendBtn.disabled = true;
+
+      const typingId = appendTyping();
+
+      try {
+        const resp = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+        const data = await resp.json();
+        removeTyping(typingId);
+        appendMsg(
+          "bot",
+          data.answer || data.error || "No response.",
+          data.sources || [],
+          data.backend || "unknown"
+        );
+        // refresh status bar if backend info changed
+        if (data.backend) updateStatus({ backend: data.backend, doc_count: (data.sources || []).length });
+      } catch (err) {
+        removeTyping(typingId);
+        appendMsg("bot", "⚠️ Network error — please check your connection.");
+      } finally {
+        sendBtn.disabled = false;
+        chatInput.focus();
+      }
+    }
+
+    function appendMsg(role, text, sources = [], backend = "") {
+      const div = document.createElement("div");
+      div.className = `msg ${role}-msg`;
+
+      const avatar = document.createElement("div");
+      avatar.className = "msg-avatar";
+      avatar.textContent = role === "bot" ? "⛩" : "👤";
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+
+      // Parse markdown for bot messages
+      if (role === "bot") {
+        bubble.innerHTML = marked.parse(text);
+
+        // Backend badge
+        if (backend) {
+          const tag = document.createElement("div");
+          tag.className = "msg-backend-tag";
+          if (backend === "gemini") {
+            tag.innerHTML = '✨ <span>Gemini 1.5 Flash · LangChain RAG</span>';
+            tag.classList.add("gemini-tag");
+          } else if (backend === "tfidf") {
+            tag.innerHTML = '🔢 <span>TF-IDF · offline mode</span>';
+            tag.classList.add("tfidf-tag");
+          }
+          bubble.prepend(tag);
+        }
+      } else {
+        bubble.textContent = text;
+      }
+
+      // Sources
+      if (sources.length > 0) {
+        const srcDiv = document.createElement("div");
+        srcDiv.className = "sources-list";
+        srcDiv.innerHTML = "<strong>📚 Sources:</strong> " +
+          sources.slice(0, 4).map(s =>
+            `<span class="src-chip">${s.name} <em>${(s.score * 100).toFixed(0)}%</em></span>`
+          ).join(" ");
+        bubble.appendChild(srcDiv);
+      }
+
+      if (role === "bot") {
+        div.append(avatar, bubble);
+      } else {
+        div.append(bubble, avatar);
+      }
+
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      // Animate in
+      requestAnimationFrame(() => div.classList.add("msg-visible"));
+    }
+
+    let typingCounter = 0;
+    function appendTyping() {
+      const id = "typing-" + (++typingCounter);
+      const div = document.createElement("div");
+      div.className = "msg bot-msg";
+      div.id = id;
+      div.innerHTML = `
+        <div class="msg-avatar">⛩</div>
+        <div class="msg-bubble typing-bubble">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>`;
+      chatMessages.appendChild(div);
+      requestAnimationFrame(() => div.classList.add("msg-visible"));
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return id;
+    }
+
+    function removeTyping(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    // ──────────────────────────────────────────────────────────────────
+    // Form submit animation
+    // ──────────────────────────────────────────────────────────────────
+    document.getElementById("rec-form").addEventListener("submit", function () {
+      const btn = document.getElementById("submit-btn");
+      btn.innerHTML = '<span class="btn-text">Loading…</span><span class="spinner"></span>';
+      btn.disabled = true;
+    });
+
+    // ──────────────────────────────────────────────────────────────────
+    // Scroll-triggered animations (Intersection Observer)
+    // ──────────────────────────────────────────────────────────────────
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add("visible");
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll(".glass-card, .anime-card, .tech-card").forEach(el => {
+      observer.observe(el);
+    });
+
+    // ──────────────────────────────────────────────────────────────────
+    // FAB: hide when chatbot section is visible
+    // ──────────────────────────────────────────────────────────────────
+    const fab = document.getElementById("fab-chat");
+    const chatSection = document.getElementById("chatbot");
+    const fabObs = new IntersectionObserver(entries => {
+      fab.style.opacity = entries[0].isIntersecting ? "0" : "1";
+      fab.style.pointerEvents = entries[0].isIntersecting ? "none" : "auto";
+    }, { threshold: 0.3 });
+    fabObs.observe(chatSection);
+  </script>
+
+</body>
+
+</html>
