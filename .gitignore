@@ -10,3 +10,4 @@ MLOPS_PROJECT_2.egg-info/
 __pycache__/
 *.pyc
 *.pyo
+data/
