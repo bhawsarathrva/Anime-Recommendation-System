@@ -15,8 +15,8 @@ class ModelTraining:
         self.data_path= data_path
 
         self.experiment = comet_ml.Experiment(
-            api_key="2BG5NxkmWp0uXvpa2PQUnI6Xu",
-            project_name="Anime Recom",
+            api_key="nk0TFfHoekHQiJCEMxne5p8gm",
+            project_name="anime-rag",
             workspace="athrva-bhawsar"
         )
         logger.info("Model Training & COMET ML initialized..")

@@ -16,7 +16,7 @@ langchain
 langchain-google-genai
 langchain-chroma
 langchain-community
-pinecone-client[grpc]
+pinecone
 google-generativeai
 beautifulsoup4
 rank_bm25

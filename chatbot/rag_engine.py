@@ -1,3 +1,4 @@
+# use pinecone vector DB for storing the chunks of the data
 from __future__ import annotations
 import os
 import logging
